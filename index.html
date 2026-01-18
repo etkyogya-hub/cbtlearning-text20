@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>CBT Learning — Daily Reasoning Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+  margin:0;
+  background:#000;
+  color:#fff;
+  font-family:system-ui,sans-serif;
+}
+.phone{
+  width:100vw;
+  height:100vh;
+  max-width:420px;
+  margin:auto;
+  display:flex;
+  flex-direction:column;
+  padding:20px;
+  box-sizing:border-box;
+}
+.hook{
+  font-size:22px;
+  font-weight:bold;
+  text-align:center;
+  animation:pulse 1.2s infinite;
+}
+@keyframes pulse{
+  0%{opacity:.3}
+  50%{opacity:1}
+  100%{opacity:.3}
+}
+.progress{
+  width:100%;
+  height:4px;
+  background:#222;
+  border-radius:4px;
+  overflow:hidden;
+  margin:10px 0;
+}
+.bar{
+  height:100%;
+  width:0%;
+  background:#fff;
+  transition:width .5s;
+}
+.card{
+  border:1px solid #333;
+  padding:16px;
+  border-radius:10px;
+  margin-top:12px;
+}
+.option{
+  border:1px solid #444;
+  padding:12px;
+  border-radius:8px;
+  margin-top:10px;
+}
+.option:active{background:#111}
+.hidden{display:none}
+.step{
+  opacity:0;
+  transform:translateY(10px);
+  animation:reveal .4s forwards;
+}
+@keyframes reveal{
+  to{opacity:1;transform:none}
+}
+.cta{
+  border:1px dashed #777;
+  padding:14px;
+  margin-top:16px;
+  text-align:center;
+  font-weight:bold;
+  background:#050505;
+}
+.footer{
+  margin-top:auto;
+  text-align:center;
+  opacity:.4;
+  font-size:12px;
+}
+.tag{
+  display:inline-block;
+  border:1px solid #555;
+  padding:4px 8px;
+  border-radius:6px;
+  font-size:12px;
+  margin:4px 4px 0 0;
+}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="hook" id="hook">🧠 Daily CBT Reasoning Check</div>
+
+  <div class="progress">
+    <div class="bar" id="bar"></div>
+  </div>
+
+  <div class="card" id="questionBox"></div>
+  <div class="card hidden" id="resultBox"></div>
+
+  <div class="footer">CBTLearning Product Engine 9.4</div>
+</div>
+
+<script>
+const pool = [
+  {
+    q: "Jika semua A adalah B, dan semua B adalah C, maka…",
+    options: ["Semua A adalah C","Semua C adalah A","Sebagian A bukan C","Tidak dapat disimpulkan"],
+    correct:0,
+    type:"deduktif"
+  },
+  {
+    q: "Jika hari ini bukan Senin, maka saya bekerja. Saya tidak bekerja. Maka…",
+    options:["Hari ini Senin","Hari ini bukan Senin","Tidak bisa disimpulkan","Saya sakit"],
+    correct:0,
+    type:"logika"
+  },
+  {
+    q: "Semua programmer pintar. Andi pintar. Maka…",
+    options:["Andi programmer","Andi bukan programmer","Tidak bisa disimpulkan","Andi sukses"],
+    correct:2,
+    type:"fallacy"
+  },
+  {
+    q: "Jika P maka Q. Q salah. Maka…",
+    options:["P benar","P salah","Tidak bisa disimpulkan","Q benar"],
+    correct:1,
+    type:"deduktif"
+  }
+];
+
+let questions = shuffle(pool).slice(0,3);
+let current = 0;
+let profile = {};
+
+questions.forEach(q => profile[q.type]=0);
+
+const box = document.getElementById("questionBox");
+const resultBox = document.getElementById("resultBox");
+const bar = document.getElementById("bar");
+
+function shuffle(arr){
+  return arr.sort(()=>Math.random()-0.5);
+}
+
+function loadQuestion(){
+  const q = questions[current];
+  let html = `<b>Daily Question ${current+1}/3</b><br>${q.q}`;
+  q.options.forEach((opt,i)=>{
+    html+=`<div class="option" onclick="answer(${i})">${String.fromCharCode(65+i)}. ${opt}</div>`;
+  });
+  box.innerHTML = html;
+  bar.style.width = (current/questions.length*100)+"%";
+}
+
+function answer(i){
+  const q = questions[current];
+  if(i===q.correct) profile[q.type]++;
+  current++;
+  if(current<questions.length){
+    loadQuestion();
+  } else {
+    finish();
+  }
+}
+
+function finish(){
+  box.innerHTML = "<div style='text-align:center;font-size:18px;'>⏳ Generating your CBT profile…</div>";
+  bar.style.width = "100%";
+
+  setTimeout(()=>{
+    let dominant = Object.keys(profile).reduce((a,b)=>profile[a]>profile[b]?a:b);
+    let desc = {
+      deduktif:"Kuat di struktur, rawan overconfidence.",
+      logika:"Analitis, tapi sering ragu.",
+      fallacy:"Cepat, tapi sering lompat asumsi."
+    }[dominant];
+
+    resultBox.classList.remove("hidden");
+    resultBox.innerHTML = `
+      <div class="step"><b>Profil Harianmu</b></div>
+      <div class="step">Dominan: <b>${dominant.toUpperCase()}</b></div>
+      <div class="step">${desc}</div>
+
+      <div class="step"><br><b>Tag Kognitif:</b><br>
+        ${Object.keys(profile).map(k=>`<span class="tag">${k}</span>`).join("")}
+      </div>
+
+      <div class="step"><br><b>Masalah utama:</b><br>
+      Bukan kurang pintar, tapi pola reasoning tidak stabil.</div>
+
+      <div class="cta step">
+        🔓 Versi PRO membuka:<br>
+        • 7-step rationale generator<br>
+        • Heatmap kesalahanmu<br>
+        • Latihan adaptif<br>
+        • Simulasi CBT<br><br>
+        👉 Akses penuh di bio
+      </div>
+    `;
+  },1500);
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
